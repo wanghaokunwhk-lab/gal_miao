@@ -1,0 +1,28 @@
+name: r2g
+on: workflow_dispatch
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  b:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -q "git+https://github.com/RhoPaper/Repo2Gal.git@main"
+      - run: .venv/bin/repo2gal "${{ github.repository }}" --mode overview --asset-pack builtin:cc0-chronicle --public-assets --output output/demo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO2GAL_API_KEY: ${{ secrets.REPO2GAL_API_KEY }}
+          REPO2GAL_BASE_URL: https://api.deepseek.com/v1
+          REPO2GAL_MODEL: deepseek-v4-pro
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: output/demo}
+  d:
+    needs: b
+    runs-on: ubuntu-24.04
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/deploy-pages@v5
